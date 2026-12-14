@@ -1,0 +1,1012 @@
+---
+layout: null
+title: "Vice City: A niteCTF DFIR Writeup"
+event: niteCTF
+category: DFIR
+---
+{% raw %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vice City: A niteCTF DFIR Writeup · Ugur Turgut</title>
+<link rel="icon" href="/avatar.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Bebas+Neue&family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a1d;--panel:#15122e;--ink:#ece8f6;--mute:#a9a3c4;--pink:#ff3fa4;--cyan:#33e6ea;--green:#46d37a;--gold:#f6bd4a;--code:#07061a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Rubik,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",ui-monospace,monospace}html{scroll-padding-top:72px}
+a{color:var(--cyan)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{position:relative;min-height:min(62vh,560px);display:grid;align-content:end;padding:48px 20px 40px;background:url(/assets/vice-city/banner.png) center/cover no-repeat;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(12,10,29,0) 35%,var(--bg) 100%)}
+.hero>div{position:relative;z-index:1;max-width:900px;margin:0 auto;width:100%}
+.hero h1{margin:0;font:400 clamp(64px,13vw,148px)/0.95 Yellowtail,cursive;color:#fff;text-shadow:0 0 6px var(--pink),0 0 22px var(--pink),0 0 48px #ff3fa488;transform:rotate(-4deg);transform-origin:left}
+.hero .sub{margin:14px 0 0;font:400 clamp(26px,4vw,38px)/1 "Bebas Neue",sans-serif;color:var(--cyan);text-shadow:0 0 14px #33e6ea66;letter-spacing:.02em}
+.hero .by{margin:10px 0 0;color:var(--mute);font-size:15px}
+</style>
+<header class="hero"><div><h1>Vice City</h1><p class="sub">A niteCTF DFIR Writeup</p><p class="by">ugitugi · 14 December 2026</p></div></header>
+<style>
+nav{position:relative;z-index:5;display:flex;gap:6px 22px;flex-wrap:wrap;justify-content:center;padding:12px 16px;background:#0c0a1dee;border-block:1px solid #ff3fa433}
+nav a{font:400 20px/1.2 "Bebas Neue",sans-serif;color:var(--ink);text-decoration:none;letter-spacing:.03em;padding:6px 2px}
+nav a:hover,nav a:focus-visible{color:var(--pink);text-shadow:0 0 10px var(--pink)}
+@media(min-width:900px){nav{position:sticky;top:0;backdrop-filter:blur(6px)}}
+</style>
+<nav><a href="/#writeups">← All writeups</a><a href="#challenge">Challenge</a><a href="#files">Files</a><a href="#tools">Tools</a><a href="#initial-triage">Initial Triage</a><a href="#questions">Questions</a><a href="#attack-chain-summary">Attack Chain Summary</a></nav>
+<style>
+main{max-width:860px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:28px}
+h2{font:400 clamp(44px,7vw,64px)/1.05 Yellowtail,cursive;color:var(--pink);text-shadow:0 0 14px #ff3fa477;margin:36px 0 18px;padding-bottom:14px;background:linear-gradient(90deg,var(--pink),var(--cyan)) bottom left/100% 2px no-repeat}
+h3{font:400 30px/1.1 "Bebas Neue",sans-serif;color:var(--green);letter-spacing:.02em;margin:42px 0 12px}
+p,li{max-width:70ch}
+strong{color:#fff}
+:not(pre)>code{background:#221d47;color:#ffd1ea;padding:1px 6px;border-radius:5px;font-size:.86em}
+pre{position:relative;background:var(--code);border:1px solid #2a2452;border-left:3px solid var(--cyan);border-radius:8px;padding:16px 18px;font-size:13.5px;line-height:1.55;color:#d9f7f8}
+pre code{font-size:inherit;overflow-wrap:normal;white-space:pre}
+.copy{position:absolute;top:8px;right:8px;font:400 15px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;background:#1d1940;color:var(--cyan);border:1px solid #33e6ea55;border-radius:6px;padding:8px 10px;min-height:32px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--cyan);color:var(--code);outline:none}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}
+th,td{border-bottom:1px solid #2a2452;padding:10px 12px;text-align:left}
+th{font:400 19px/1.2 "Bebas Neue",sans-serif;color:var(--cyan);letter-spacing:.03em}
+details{background:var(--panel);border:1px solid #2a2452;border-radius:8px;margin:14px 0}
+summary{cursor:pointer;padding:14px 18px;font:400 20px/1.2 "Bebas Neue",sans-serif;color:var(--cyan);letter-spacing:.03em}
+details pre{margin:0 12px 12px;max-height:520px}
+.pass{margin:22px 0;padding:16px 20px 6px;background:linear-gradient(135deg,#1a2a1f,#14122c);border:1px solid #46d37a55;border-radius:10px}
+.pass .tag{display:block;font:400 28px/1 "Bebas Neue",sans-serif;color:var(--gold);text-shadow:0 2px 0 #000,0 0 14px #f6bd4a55;letter-spacing:.03em}
+.pass p{margin:8px 0 10px}
+pre.flag{border:1px solid var(--pink);border-left:3px solid var(--pink);box-shadow:0 0 24px #ff3fa455;font-size:16px;color:#fff;text-align:center}
+.case{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:8px 0 22px}
+.case div{background:var(--panel);border:1px solid #2a2452;border-radius:10px;padding:14px 16px}
+.case b{display:block;font:400 17px/1 "Bebas Neue",sans-serif;color:var(--mute);letter-spacing:.05em;font-weight:400}
+.case span{font-size:20px;font-weight:500}
+blockquote{margin:0;padding:18px 22px;border-left:3px solid var(--pink);background:var(--panel);border-radius:0 10px 10px 0;font-size:19px;font-style:italic;color:#ffe3f2}
+footer{text-align:center;padding:40px 20px 56px;color:var(--mute);border-top:1px solid #2a2452;font-size:15px}
+footer p{max-width:none;margin:0}
+</style>
+<main>
+<section><h2 id="challenge">Challenge</h2>
+<div class="case"><div><b>Name</b><span>Vice City</span></div><div><b>Event</b><span>niteCTF</span></div><div><b>Category</b><span>DFIR</span></div><div><b>Author</b><span>shady</span></div></div>
+<blockquote>everybody in vice city is running something they shouldn't. this one's signed.</blockquote>
+</section>
+<section><h2 id="files">Files</h2>
+<ul>
+<li><code>memory.raw</code>, a memory dump of the victim's Windows x64 machine</li>
+</ul>
+</section><section><h2 id="tools">Tools</h2>
+<ul>
+<li><strong>Volatility 3</strong> (2.28.2) with <code>pstree</code>, <code>psscan</code>, <code>cmdline</code>, <code>filescan</code>, <code>dumpfiles</code>, <code>driverscan</code></li>
+<li><strong>volshell</strong> (Volatility 3's interactive shell) for reading kernel structures directly</li>
+<li><strong>objdump</strong> for PE headers, imports and disassembly of the driver</li>
+<li><strong>strings</strong>, <strong>tr</strong> and <strong>grep</strong> for the dumped files</li>
+</ul>
+</section><section><h2 id="initial-triage">Initial Triage</h2>
+<h3 id="step-1-the-process-tree">Step 1: The Process Tree</h3>
+<p>Since the description hints at signed binaries, I first wanted to see what was running and who started what. <code>windows.pstree</code> shows every process under its parent, so anything with a weird parent or path stands out quickly.</p>
+<pre><code class="language-bash">vol -q -f memory.raw windows.pstree
+</code></pre>
+<pre><code class="language-text">7908  7876  rundll32.exe  0x9387ca2ab080  5  -  0  False  2026-12-09 13:02:06.000000 UTC  N/A  \Device\HarddiskVolume1\Windows\System32\rundll32.exe  rundll32.exe C:\ProgramData\AMD\calib\amdfwtk.dll,AMDFirmwareInit  C:\WINDOWS\SYSTEM32\rundll32.exe
+3672  7592  PING.EXE      0x9387c9da4080  5  -  0  False  2026-12-09 13:02:07.000000 UTC  N/A  \Device\HarddiskVolume1\Windows\System32\PING.EXE  ping  -n 900 127.0.0.1  C:\WINDOWS\system32\PING.EXE
+</code></pre>
+<p>Three lines caught my eye.</p>
+<ul>
+<li>The <code>rundll32.exe</code> line jumped out because of the AMD path. Real AMD software doesn't live in <code>C:\ProgramData\AMD\calib\</code>, so this looked like something dressed up as a driver tool. <code>rundll32.exe</code> is a normal Windows program whose only job is to load a DLL and run one function from it. That's exactly why malware loves it, because the process looks legit while the DLL does the real work.</li>
+<li>Its parent, PID 7876, isn't anywhere in the output. A process whose parent has disappeared is called orphaned, and it often happens when a launcher starts the payload and then exits to cover its tracks.</li>
+<li>The <code>ping -n 900 127.0.0.1</code> looked sketchy too. Pinging your own machine 900 times does nothing useful, it's just a lazy way to wait about 15 minutes.</li>
+</ul>
+<h3 id="step-2-the-process-scan">Step 2: The Process Scan</h3>
+<p><code>pstree</code> relies on the kernel's list of running processes, which malware can tamper with. <code>windows.psscan</code> scans the whole memory image for process structures instead, so it also finds processes that were hidden or have already exited. I ran it next to compare.</p>
+<pre><code class="language-bash">vol -q -f memory.raw windows.psscan
+</code></pre>
+<pre><code class="language-text">7908  7876  rundll32.exe  0x9387ca2ab080  5  -  0  False  2026-12-09 13:02:06.000000 UTC  N/A  Disabled
+7592  7908  cmd.exe       0x9387c9f330c0  5  -  0  False  2026-12-09 13:02:07.000000 UTC  N/A  Disabled
+3672  7592  PING.EXE      0x9387c9da4080  5  -  0  False  2026-12-09 13:02:07.000000 UTC  N/A  Disabled
+1208  7592  conhost.exe   0x9387c9d26080  5  -  0  False  2026-12-09 13:02:07.000000 UTC  N/A  Disabled
+</code></pre>
+<p>This filled in the gaps from the tree.</p>
+<ul>
+<li>Now the chain makes sense, because <code>rundll32</code> (7908) started a <code>cmd.exe</code> (7592). A DLL host opening a shell is never normal.</li>
+<li>That shell is the parent of the sleeping <code>ping</code> and of <code>conhost.exe</code>, the helper Windows starts behind every console window.</li>
+<li>There's also a separate SSH chain that reads the same way, opening a shell twice and <code>conhost</code> once. None of the questions needed it, but I noted it.</li>
+</ul>
+<p>Put together, the chain looks like this.</p>
+<pre><code class="language-text">[PID 7876, missing]
+└── rundll32.exe (7908)   C:\ProgramData\AMD\calib\amdfwtk.dll,AMDFirmwareInit
+    └── cmd.exe (7592)    only visible in psscan
+        ├── PING.EXE (3672)      ping -n 900 127.0.0.1
+        └── conhost.exe (1208)
+</code></pre>
+<h3 id="step-3-the-command-lines">Step 3: The Command Lines</h3>
+<p>Next I wanted the full command lines, since they show exactly what each process was told to do.</p>
+<pre><code class="language-bash">vol -q -f memory.raw windows.cmdline
+</code></pre>
+<pre><code class="language-text">7788  cmd.exe  cmd  /c &quot;start /b C:\Users\lab\Downloads\GTA6_PC_unofficial_b2026\validator.exe /timer:0 &amp; ping -n 600 127.0.0.1 &gt;nul&quot;
+</code></pre>
+<p>This one immediately looked suspicious. It's a "validator" from an unofficial GTA 6 download, started in the background with <code>start /b</code> so no window pops up, followed by the same ping-as-a-timer trick. Cracked games are one of the oldest ways to get people to run malware themselves.</p>
+<p>From the command line, this second chain looks like this.</p>
+<pre><code class="language-text">cmd.exe (7788)
+├── start /b validator.exe /timer:0   runs in the background, no window
+└── ping -n 600 127.0.0.1             sleep
+</code></pre>
+<h3 id="step-4-finding-the-files-in-memory">Step 4: Finding the Files in Memory</h3>
+<p>At this point I had two leads, the GTA download folder and the fake AMD folder. <code>windows.filescan</code> lists every file Windows had open or cached in memory, so I saved its output and grepped for both.</p>
+<pre><code class="language-bash">vol -q -f memory.raw windows.filescan &gt; filescan.txt
+grep -iE &quot;GTA6_PC_unofficial|validator\.exe|amdfwtk|ProgramData\\\\AMD&quot; filescan.txt
+</code></pre>
+<pre><code class="language-text">0x9387c858a6f0  \ProgramData\AMD\calib\BiosToolCommonDriver.sys
+0x9387ca430b30  \Users\lab\Downloads\GTA6_PC_unofficial_b2026\serial.txt
+0x9387ca43bbc0  \Users\lab\Downloads\GTA6_PC_unofficial_b2026\validator.exe
+0x9387ca463940  \Users\lab\Downloads\GTA6_PC_unofficial_b2026\snmpapi.dll
+0x9387ca56b410  \Users\lab\Downloads\GTA6_PC_unofficial_b2026.zip
+0x9387ca5819e0  \ProgramData\AMD\calib\amdfwtk.dll
+0x9387ca587de0  \ProgramData\AMD\calib\BiosToolCommonDriver.sys
+0x9387ca5a02f0  \ProgramData\AMD\calib\amdfwtk.dll
+0x9387ca758190  \ProgramData\AMD\calib\calib.log
+</code></pre>
+<p>Two things in this list were odd.</p>
+<ul>
+<li>There's a kernel driver, <code>BiosToolCommonDriver.sys</code>, sitting right next to the DLL, which is weird. Normal programs don't need their own driver, so this hinted the attack was heading into the kernel, where code has full control of the machine.</li>
+<li><code>snmpapi.dll</code> is sitting next to <code>validator.exe</code>. That name belongs to a real Windows DLL that normally lives in <code>System32</code>, so a copy next to an executable is a red flag for DLL sideloading, which means tricking a program into loading the attacker's DLL instead of the real one.</li>
+</ul>
+<h3 id="step-5-dumping-the-files">Step 5: Dumping the Files</h3>
+<pre><code class="language-bash">mkdir -p dump
+for a in 0x9387c858a6f0 0x9387ca430b30 0x9387ca43bbc0 0x9387ca463940 \
+         0x9387ca56b410 0x9387ca5819e0 0x9387ca587de0 0x9387ca5a02f0 0x9387ca758190; do
+  vol -q -f memory.raw -o dump/ windows.dumpfiles --virtaddr $a
+done
+ls -la dump/
+</code></pre>
+<p><code>windows.dumpfiles</code> writes each file back out of memory as a <code>.dat</code> file, so from here on I could look at them like normal files.</p>
+</section><section><h2 id="questions">Questions</h2>
+<h3 id="reading-the-dumped-files">Reading the Dumped Files</h3>
+<p>I started with the small text files and the zip, since they're quick to read and usually tell you the story.</p>
+<pre><code class="language-bash">cd dump
+tr -d '\0' &lt; *serial.txt.dat; echo
+tr -d '\0' &lt; *calib.log.dat; echo
+strings -n 4 *GTA6*.zip.dat | head -30
+</code></pre>
+<pre><code class="language-text">--------------------------------------------------------
+  Grand Theft Auto VI  |  SCENE404  |  Build 2026.12.01
+--------------------------------------------------------
+
+  Serial:  GTAVI-PC26-SCENE-404K-CPACK
+
+  Hardware-bound after first activation.
+  If rejected, run validator.exe again and wait 60 seconds.
+
+  Need a fresh key?  -&gt;  scene404.to/gen
+
+--------------------------------------------------------
+
+[+] Device opened
+[+] Console prepared
+[+] Console detached
+[+] Monitor detached
+[Done]
+
+[ZoneTransfer]
+ZoneId=3
+ReferrerUrl=https://scene404.to/releases/gta6-pc-b2026
+HostUrl=https://cdn.scene404.to/dl/GTA6_PC_unofficial_b2026.zip
+</code></pre>
+<p>Each file added something to the story.</p>
+<ul>
+<li><code>serial.txt</code> is the bait. It tells the victim to run <code>validator.exe</code> again if activation fails, which gives the malware a second go.</li>
+<li><code>calib.log</code> looks like the malware's own progress log. "Device opened" sounds like it talked to a driver, and "Console detached" and "Monitor detached" sound like hiding something and switching off monitoring. Both make sense later on.</li>
+<li>The <code>[ZoneTransfer]</code> part is the Mark of the Web. When you download a file, Windows tags it with a hidden <code>Zone.Identifier</code> stream saying where it came from. <code>ZoneId=3</code> means the internet, <code>ReferrerUrl</code> is the page the download was clicked from and <code>HostUrl</code> is the server the file came from.</li>
+</ul>
+<h3 id="q1-where-the-download-came-from">Q1: Where the Download Came From</h3>
+<p>The Mark of the Web above already gives this away, and the question asks for the referrer URL.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>https://scene404.to/releases/gta6-pc-b2026</code>.</p></div>
+<h3 id="q2-the-sideloaded-dlls-timestamp">Q2: The Sideloaded DLL's Timestamp</h3>
+<pre><code class="language-bash">objdump -p *snmpapi.dll.dat | grep -i &quot;time/date&quot;
+</code></pre>
+<pre><code class="language-text">Time/Date       Wed Dec  9 16:01:49 2026
+Time/Date stamp         6b19513d
+</code></pre>
+<p>Every Windows executable and DLL starts with a PE header, and <code>objdump -p</code> prints it. The <code>Time/Date stamp</code> field records when the file was compiled, as a hex count of seconds since 1970. The question wants it as <code>0x&lt;stamp&gt;</code>.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>0x6b19513d</code>.</p></div>
+<h3 id="q3-the-real-name-of-validatorexe">Q3: The Real Name of validator.exe</h3>
+<pre><code class="language-bash">strings -el *validator.exe.dat | grep -A1 -iE &quot;OriginalFilename&quot;
+</code></pre>
+<pre><code class="language-text">OriginalFilename
+BGInfo.exe
+</code></pre>
+<p>So <code>validator.exe</code> is really <code>BGInfo.exe</code>. You can rename a file, but the version info baked into it keeps the original name, and Windows stores those strings as UTF-16, which is why <code>strings -el</code> is needed. BGInfo is a Microsoft-signed Sysinternals tool, and that's the "this one's signed" from the description. When BGInfo starts, it looks for <code>snmpapi.dll</code> in its own folder before <code>System32</code>, so it loads the attacker's copy, and the malicious code ends up running inside a trusted, signed program. That also explains the <code>/timer:0</code> argument from Step 3, which is a real BGInfo option.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>BGInfo.exe</code>.</p></div>
+<h3 id="q4-the-command-that-ran-the-malicious-dll">Q4: The Command That Ran the Malicious DLL</h3>
+<p>This one comes straight from the <code>rundll32.exe</code> line in Steps 1 and 2, written the way the question asks.</p>
+<pre><code class="language-text">rundll32.exe C:\ProgramData\AMD\calib\amdfwtk.dll,AMDFirmwareInit
+</code></pre>
+<p>The format is <code>rundll32.exe &lt;dll&gt;,&lt;function&gt;</code>, so this loads <code>amdfwtk.dll</code> and runs its <code>AMDFirmwareInit</code> function. Naming the folder and the function after AMD is just camouflage, so it passes as firmware tooling at a glance.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>rundll32.exe C:\ProgramData\AMD\calib\amdfwtk.dll,AMDFirmwareInit</code>.</p></div>
+<h3 id="q5-the-missing-device-characteristic">Q5: The Missing Device Characteristic</h3>
+<p>This one doesn't need a command, and it's easy to find by searching. When a driver creates a device (the thing programs open to talk to the driver), it can set <code>FILE_DEVICE_SECURE_OPEN</code> (<code>0x100</code>) in the device's <code>Characteristics</code>. Without it, Windows doesn't fully apply the device's permissions, which makes it much easier for normal programs to open it. Forgetting this flag is one of the classic mistakes in vulnerable drivers. The device dump in Q7 shows <code>Characteristics</code> is <code>0</code>, so the flag really is missing.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>FILE_DEVICE_SECURE_OPEN</code>.</p></div>
+<h3 id="the-hidden-shell">The Hidden Shell</h3>
+<p>While going back over the Step 1 to Step 3 outputs, I noticed something was missing. <code>cmd.exe</code> PID 7592 shows up in <code>psscan</code> but not in <code>cmdline</code> or <code>pstree</code>. So I ran <code>psscan</code> again for just that PID.</p>
+<pre><code class="language-bash">vol -q -f memory.raw windows.psscan | grep -w 7592
+</code></pre>
+<pre><code class="language-text">1208    7592    conhost.exe 0x9387c9d26080  5   -   0   False   2026-12-09 13:02:07.000000 UTC  N/A Disabled
+3672    7592    PING.EXE    0x9387c9da4080  5   -   0   False   2026-12-09 13:02:07.000000 UTC  N/A Disabled
+7592    7908    cmd.exe 0x9387c9f330c0  5   -   0   False   2026-12-09 13:02:07.000000 UTC  N/A Disabled
+</code></pre>
+<p>The reason is that <code>pstree</code> and <code>cmdline</code> walk the kernel's linked list of running processes, while <code>psscan</code> searches memory for the process structures (<code>_EPROCESS</code>) themselves. If a process only shows up in <code>psscan</code>, someone has unlinked it from that list to hide it from tools like Task Manager. That lines up with "Console detached" in <code>calib.log</code>. The shell still has 5 threads and two children, so it's alive, just hidden. Its <code>_EPROCESS</code> address, <code>0x9387c9f330c0</code>, is what I needed for the next question.</p>
+<h3 id="q6-whose-token-the-hidden-shell-is-using">Q6: Whose Token the Hidden Shell Is Using</h3>
+<p>Plugins only go so far here, so I opened <code>volshell</code>, which lets you read kernel structures directly.</p>
+<pre><code class="language-text">volshell -f memory.raw -w
+Volshell (Volatility 3 Framework) 2.28.2
+Readline imported successfully  PDB scanning finished
+
+Call help() to see available functions
+
+Volshell mode        : Windows
+Current Layer        : layer_name
+Current Symbol Table : symbol_table_name1
+Current Kernel Name  : kernel
+</code></pre>
+<p>Every process has an <code>_EPROCESS</code> structure in kernel memory that holds its PID, parent, name and security token. I started with the hidden <code>cmd.exe</code>, using the address from <code>psscan</code>.</p>
+<pre><code class="language-text">(layer_name) &gt;&gt;&gt; dt(&quot;_EPROCESS&quot;, 0x9387c9f330c0)
+</code></pre>
+<details><summary>Full _EPROCESS output for cmd.exe (7592)</summary>
+<pre><code>symbol_table_name1!_EPROCESS (2112 bytes) @ 0x9387c9f330c0:
+    0x0 : Pcb  symbol_table_name1!_KPROCESS  offset: 0x9387c9f330c0
+  0x1c8 : ProcessLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33288
+  0x1d0 : UniqueProcessId  *symbol_table_name1!void  0x1da8 (unreadable pointer)
+  0x1d8 : ActiveProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33298
+  0x1e8 : RundownProtect  symbol_table_name1!_EX_RUNDOWN_REF  offset: 0x9387c9f332a8
+  0x1f0 : AccountingFolded  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : AffinityPermanent  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : AffinityUpdateEnable  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : CrossSessionCreate  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : DefaultPagePriority  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : DisableSystemAllowedCpuSet  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : EmptyJobEvaluated  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : EnableReadVmLogging  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : EnableWriteVmLogging  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : ExitProcessReported  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : ExplicitAffinity  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : FatalAccessTerminationRequested  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : Flags2  symbol_table_name1!unsigned long  33607700
+  0x1f0 : Flags2Available1  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : Flags2Available2  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : ForceWakeCharge  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : InPrivate  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : JobNotReallyActive  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : LastReportMemory  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : NeedsHandleRundown  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : NewProcessReported  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : PicoCreated  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : PrimaryTokenFrozen  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : ProcessVerifierTarget  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : PropagateNode  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : RefTraceEnabled  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : ReportCommitChanges  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f0 : RestrictSetThreadContext  symbol_table_name1!bitfield  offset: 0x9387c9f332b0
+  0x1f4 : AddressSpaceInitialized  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : BreakOnTermination  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : CreateReported  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : DefaultIoPriority  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : DeprioritizeViews  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : FailFastOnCommitFail  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : Flags  symbol_table_name1!unsigned long  340593665
+  0x1f4 : HasAddressSpace  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ImageNotifyDone  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : LaunchPrefetched  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ManageExecutableMemoryWrites  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : NoDebugInherit  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : OutswapEnabled  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : Outswapped  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : OverrideAddressSpace  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : PdeUpdateNeeded  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ProcessDelete  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ProcessExiting  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ProcessInSession  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ProcessInserted  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ProcessRundown  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : ProcessSelfDelete  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : Reserved  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : SetTimerResolution  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : SetTimerResolutionLink  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : VdmAllowed  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : VmDeleted  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : VmTopDown  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : Wow64VaSpace4Gb  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f4 : WriteWatch  symbol_table_name1!bitfield  offset: 0x9387c9f332b4
+  0x1f8 : CreateTime  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f332b8
+  0x200 : ProcessQuotaUsage  symbol_table_name1!array  [&#x27;6264&#x27;, &#x27;50192&#x27;]
+  0x210 : ProcessQuotaPeak  symbol_table_name1!array  [&#x27;10984&#x27;, &#x27;50464&#x27;]
+  0x220 : PeakVirtualSize  symbol_table_name1!unsigned long long  2203383922688
+  0x228 : VirtualSize  symbol_table_name1!unsigned long long  2203383922688
+  0x230 : SessionProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f332f0
+  0x240 : ExceptionPortData  *symbol_table_name1!void  0x9387c6cfd590
+  0x240 : ExceptionPortState  symbol_table_name1!bitfield  offset: 0x9387c9f33300
+  0x240 : ExceptionPortValue  symbol_table_name1!unsigned long long  18446624810098218384
+  0x248 : Token  symbol_table_name1!_EX_FAST_REF  offset: 0x9387c9f33308
+  0x250 : MmReserved  symbol_table_name1!unsigned long long  0
+  0x258 : AddressCreationLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33318
+  0x260 : PageTableCommitmentLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33320
+  0x268 : RotateInProgress  *symbol_table_name1!_ETHREAD  0x0 (null pointer)
+  0x270 : ForkInProgress  *symbol_table_name1!_ETHREAD  0x0 (null pointer)
+  0x278 : CommitChargeJob  *symbol_table_name1!_EJOB  0x9387c96f3060
+  0x280 : CloneRoot  symbol_table_name1!_RTL_AVL_TREE  offset: 0x9387c9f33340
+  0x288 : NumberOfPrivatePages  symbol_table_name1!unsigned long long  384
+  0x290 : MmReserved2  symbol_table_name1!unsigned long long  0
+  0x298 : Win32Process  *symbol_table_name1!void  0xdf0bacf804e0
+  0x2a0 : Job  *symbol_table_name1!_EJOB  0x9387c96f3060
+  0x2a8 : SectionObject  *symbol_table_name1!void  0xdf0baf78d1b0
+  0x2b0 : SectionBaseAddress  *symbol_table_name1!void  0x7ff7b10e0000 (unreadable pointer)
+  0x2b8 : Cookie  symbol_table_name1!unsigned long  1911512348
+  0x2c0 : WorkingSetWatch  *symbol_table_name1!_PAGEFAULT_HISTORY  0x0 (null pointer)
+  0x2c8 : Win32WindowStation  *symbol_table_name1!void  0x0 (null pointer)
+  0x2d0 : InheritedFromUniqueProcessId  *symbol_table_name1!void  0x1ee4 (unreadable pointer)
+  0x2d8 : OwnerProcessId  symbol_table_name1!unsigned long long  1209
+  0x2e0 : Peb  *symbol_table_name1!_PEB  0x1003db000 (unreadable pointer)
+  0x2e8 : Session  *symbol_table_name1!_PSP_SESSION_SPACE  0x9387c6e60720 (unknown sized _PSP_SESSION_SPACE)
+  0x2f0 : Spare1  *symbol_table_name1!void  0x0 (null pointer)
+  0x2f8 : QuotaBlock  *symbol_table_name1!_EPROCESS_QUOTA_BLOCK  0x9387c76f1300 (unknown sized _EPROCESS_QUOTA_BLOCK)
+  0x300 : ObjectTable  *symbol_table_name1!_HANDLE_TABLE  0xdf0bae2d0c40
+  0x308 : DebugPort  *symbol_table_name1!void  0x0 (null pointer)
+  0x310 : WoW64Process  *symbol_table_name1!_EWOW64PROCESS  0x0 (null pointer)
+  0x318 : DeviceMap  symbol_table_name1!_EX_FAST_REF  offset: 0x9387c9f333d8
+  0x320 : EtwDataSource  *symbol_table_name1!void  0x9387ca4e3490
+  0x328 : PageDirectoryPte  symbol_table_name1!unsigned long long  0
+  0x330 : ImageFilePointer  *symbol_table_name1!_FILE_OBJECT  0x9387ca764e40
+  0x338 : ImageFileName  symbol_table_name1!array  [&#x27;99&#x27;, &#x27;109&#x27;, &#x27;100&#x27;, &#x27;46&#x27;, &#x27;101&#x27;, &#x27;120&#x27;, &#x27;101&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;]
+  0x347 : PriorityClass  symbol_table_name1!unsigned char  2
+  0x348 : SecurityPort  *symbol_table_name1!void  0x0 (null pointer)
+  0x350 : SeAuditProcessCreationInfo  symbol_table_name1!_SE_AUDIT_PROCESS_CREATION_INFO  offset: 0x9387c9f33410
+  0x358 : JobLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33418
+  0x368 : HighestUserAddress  *symbol_table_name1!void  0x7fffffff0000 (unreadable pointer)
+  0x370 : ThreadListHead  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33430
+  0x380 : ActiveThreads  symbol_table_name1!unsigned long  5
+  0x384 : ImagePathHash  symbol_table_name1!unsigned long  2301648199
+  0x388 : DefaultHardErrorProcessing  symbol_table_name1!unsigned long  32768
+  0x38c : LastThreadExitStatus  symbol_table_name1!long  0
+  0x390 : PrefetchTrace  symbol_table_name1!_EX_FAST_REF  offset: 0x9387c9f33450
+  0x398 : LockedPagesList  *symbol_table_name1!void  0x0 (null pointer)
+  0x3a0 : ReadOperationCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33460
+  0x3a8 : WriteOperationCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33468
+  0x3b0 : OtherOperationCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33470
+  0x3b8 : ReadTransferCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33478
+  0x3c0 : WriteTransferCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33480
+  0x3c8 : OtherTransferCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33488
+  0x3d0 : CommitChargeLimit  symbol_table_name1!unsigned long long  0
+  0x3d8 : CommitCharge  symbol_table_name1!unsigned long long  1717
+  0x3e0 : CommitChargePeak  symbol_table_name1!unsigned long long  1717
+  0x400 : Vm  symbol_table_name1!_MMSUPPORT_FULL  offset: 0x9387c9f334c0
+  0x540 : MmProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33600
+  0x550 : ModifiedPageCount  symbol_table_name1!unsigned long  0
+  0x554 : ExitStatus  symbol_table_name1!long  259
+  0x558 : VadRoot  symbol_table_name1!_RTL_AVL_TREE  offset: 0x9387c9f33618
+  0x560 : VadHint  *symbol_table_name1!void  0x9387c8861370
+  0x568 : VadCount  symbol_table_name1!unsigned long long  44
+  0x570 : VadPhysicalPages  symbol_table_name1!unsigned long long  0
+  0x578 : VadPhysicalPagesLimit  symbol_table_name1!unsigned long long  0
+  0x580 : AlpcContext  symbol_table_name1!_ALPC_PROCESS_CONTEXT  offset: 0x9387c9f33640
+  0x5a0 : TimerResolutionLink  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33660
+  0x5b0 : TimerResolutionStackRecord  *symbol_table_name1!_PO_DIAG_STACK_RECORD  0x0 (null pointer)
+  0x5b8 : RequestedTimerResolution  symbol_table_name1!unsigned long  0
+  0x5bc : SmallestTimerResolution  symbol_table_name1!unsigned long  0
+  0x5c0 : ExitTime  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c9f33680
+  0x5c8 : InvertedFunctionTable  *symbol_table_name1!_INVERTED_FUNCTION_TABLE_KERNEL_MODE  0xdf0babeda280
+  0x5d0 : InvertedFunctionTableLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33690
+  0x5d8 : ActiveThreadsHighWatermark  symbol_table_name1!unsigned long  5
+  0x5dc : LargePrivateVadCount  symbol_table_name1!unsigned long  0
+  0x5e0 : ThreadListLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f336a0
+  0x5e8 : WnfContext  *symbol_table_name1!void  0xdf0baf7a9a40
+  0x5f0 : ServerSilo  *symbol_table_name1!_EJOB  0x0 (null pointer)
+  0x5f8 : SignatureLevel  symbol_table_name1!unsigned char  0
+  0x5f9 : SectionSignatureLevel  symbol_table_name1!unsigned char  0
+  0x5fa : Protection  symbol_table_name1!_PS_PROTECTION  offset: 0x9387c9f336ba
+  0x5fb : GhostCount  symbol_table_name1!bitfield  offset: 0x9387c9f336bb
+  0x5fb : HangCount  symbol_table_name1!bitfield  offset: 0x9387c9f336bb
+  0x5fb : PrefilterException  symbol_table_name1!bitfield  offset: 0x9387c9f336bb
+  0x5fc : AddressPolicyFrozen  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : AllImagesAtBasePristineBase  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : AltSyscall  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : AuxiliaryProcess  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : CommitFailLogged  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : Crashed  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : DisallowUserTerminate  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : EnableProcessImpersonationLogging  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : EnableProcessLocalExecProtectVmLogging  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : EnableProcessRemoteExecProtectVmLogging  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : EnableProcessSuspendResumeLogging  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : EnableThreadSuspendResumeLogging  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : Flags3  symbol_table_name1!unsigned long  811122696
+  0x5fc : ForegroundExternal  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : ForegroundSystem  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : HighGraphicsPriority  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : HighMemoryPriority  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : IndirectCpuSets  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : JobVadsAreTracked  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : MemoryCompressionProcess  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : Minimal  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : ProcessFirstResume  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : RelinquishedCommit  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : ReplacingPageRoot  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : ReserveFailLogged  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : SecurityDomainChanged  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : SecurityFreezeComplete  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : SubsystemProcess  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : SystemProcess  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : TimerResolutionIgnore  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : VadTrackingDisabled  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : VmProcessorHost  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x5fc : VmProcessorHostTransition  symbol_table_name1!bitfield  offset: 0x9387c9f336bc
+  0x600 : DeviceAsid  symbol_table_name1!long  0
+  0x608 : SvmData  *symbol_table_name1!void  0x0 (null pointer)
+  0x610 : SvmProcessLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f336d0
+  0x618 : SvmLock  symbol_table_name1!unsigned long long  0
+  0x620 : SvmProcessDeviceListHead  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f336e0
+  0x630 : LastFreezeInterruptTime  symbol_table_name1!unsigned long long  0
+  0x638 : DiskCounters  *symbol_table_name1!_PROCESS_DISK_COUNTERS  0x9387c9f33900
+  0x640 : PicoContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x648 : EnclaveTable  *symbol_table_name1!void  0x0 (null pointer)
+  0x650 : EnclaveNumber  symbol_table_name1!unsigned long long  0
+  0x658 : EnclaveLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33718
+  0x660 : HighPriorityFaultsAllowed  symbol_table_name1!unsigned long  0
+  0x668 : EnergyContext  *symbol_table_name1!_PO_PROCESS_ENERGY_CONTEXT  0x9387c9f33938 (unknown sized _PO_PROCESS_ENERGY_CONTEXT)
+  0x670 : VmContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x678 : SequenceNumber  symbol_table_name1!unsigned long long  350
+  0x680 : CreateInterruptTime  symbol_table_name1!unsigned long long  443355542
+  0x688 : CreateUnbiasedInterruptTime  symbol_table_name1!unsigned long long  443355542
+  0x690 : TotalUnbiasedFrozenTime  symbol_table_name1!unsigned long long  0
+  0x698 : LastAppStateUpdateTime  symbol_table_name1!unsigned long long  443355542
+  0x6a0 : LastAppState  symbol_table_name1!bitfield  offset: 0x9387c9f33760
+  0x6a0 : LastAppStateUptime  symbol_table_name1!bitfield  offset: 0x9387c9f33760
+  0x6a8 : SharedCommitCharge  symbol_table_name1!unsigned long long  106
+  0x6b0 : SharedCommitLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33770
+  0x6b8 : SharedCommitLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33778
+  0x6c8 : AllowedCpuSets  symbol_table_name1!unsigned long long  0
+  0x6c8 : AllowedCpuSetsIndirect  *symbol_table_name1!unsigned long long  0x0 (null pointer)
+  0x6d0 : DefaultCpuSets  symbol_table_name1!unsigned long long  0
+  0x6d0 : DefaultCpuSetsIndirect  *symbol_table_name1!unsigned long long  0x0 (null pointer)
+  0x6d8 : DiskIoAttribution  *symbol_table_name1!void  0x0 (null pointer)
+  0x6e0 : DxgProcess  *symbol_table_name1!void  0x0 (null pointer)
+  0x6e8 : Win32KFilterSet  symbol_table_name1!unsigned long  0
+  0x6ec : Machine  symbol_table_name1!unsigned short  34404
+  0x6ee : MmSlabIdentity  symbol_table_name1!unsigned char  255
+  0x6ef : Spare0  symbol_table_name1!unsigned char  0
+  0x6f0 : ProcessTimerDelay  symbol_table_name1!_PS_INTERLOCKED_TIMER_DELAY_VALUES  offset: 0x9387c9f337b0
+  0x6f8 : KTimerSets  symbol_table_name1!unsigned long  0
+  0x6fc : KTimer2Sets  symbol_table_name1!unsigned long  0
+  0x700 : ThreadTimerSets  symbol_table_name1!unsigned long  0
+  0x708 : VirtualTimerListLock  symbol_table_name1!unsigned long long  0
+  0x710 : VirtualTimerListHead  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f337d0
+  0x720 : WakeChannel  symbol_table_name1!_WNF_STATE_NAME  offset: 0x9387c9f337e0
+  0x720 : WakeInfo  symbol_table_name1!_PS_PROCESS_WAKE_INFORMATION  offset: 0x9387c9f337e0
+  0x750 : MitigationFlags  symbol_table_name1!unsigned long  33
+  0x750 : MitigationFlagsValues  symbol_table_name1!__unnamed_1c65  offset: 0x9387c9f33810
+  0x754 : MitigationFlags2  symbol_table_name1!unsigned long  1073741824
+  0x754 : MitigationFlags2Values  symbol_table_name1!__unnamed_1c67  offset: 0x9387c9f33814
+  0x758 : PartitionObject  *symbol_table_name1!void  0x9387c269b830
+  0x760 : SecurityDomain  symbol_table_name1!unsigned long long  0
+  0x768 : ParentSecurityDomain  symbol_table_name1!unsigned long long  0
+  0x770 : CoverageSamplerContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x778 : MmHotPatchContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x780 : DynamicEHContinuationTargetsTree  symbol_table_name1!_RTL_AVL_TREE  offset: 0x9387c9f33840
+  0x788 : DynamicEHContinuationTargetsLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33848
+  0x790 : DynamicEnforcedCetCompatibleRanges  symbol_table_name1!_PS_DYNAMIC_ENFORCED_ADDRESS_RANGES  offset: 0x9387c9f33850
+  0x7a0 : DisabledComponentFlags  symbol_table_name1!unsigned long  0
+  0x7a4 : PageCombineSequence  symbol_table_name1!long  1
+  0x7a8 : EnableOptionalXStateFeaturesLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f33868
+  0x7b0 : PathRedirectionHashes  *symbol_table_name1!unsigned long  0x0 (null pointer)
+  0x7b8 : SyscallProvider  *symbol_table_name1!_PS_SYSCALL_PROVIDER  0x0 (null pointer)
+  0x7c0 : SyscallProviderProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f33880
+  0x7d0 : SyscallProviderDispatchContext  symbol_table_name1!_PSP_SYSCALL_PROVIDER_DISPATCH_CONTEXT  offset: 0x9387c9f33890
+  0x7d8 : MitigationFlags3  symbol_table_name1!unsigned long  0
+  0x7d8 : MitigationFlags3Values  symbol_table_name1!__unnamed_1c6e  offset: 0x9387c9f33898
+  0x7dc : Flags4  symbol_table_name1!unsigned long  1
+  0x7dc : ImageExpansionDisable  symbol_table_name1!bitfield  offset: 0x9387c9f3389c
+  0x7dc : MinimalTerminate  symbol_table_name1!bitfield  offset: 0x9387c9f3389c
+  0x7dc : SessionFirstProcess  symbol_table_name1!bitfield  offset: 0x9387c9f3389c
+  0x7dc : ThreadWasActive  symbol_table_name1!bitfield  offset: 0x9387c9f3389c
+  0x7e0 : SyscallUsage  symbol_table_name1!unsigned long  0
+  0x7e0 : SyscallUsageValues  symbol_table_name1!__unnamed_1c70  offset: 0x9387c9f338a0
+  0x7e4 : SupervisorDeviceAsid  symbol_table_name1!long  0
+  0x7e8 : SupervisorSvmData  *symbol_table_name1!void  0x0 (null pointer)
+  0x7f0 : NetworkCounters  *symbol_table_name1!_PROCESS_NETWORK_COUNTERS  0x9387c9f33928
+  0x7f8 : Execution  symbol_table_name1!_PROCESS_EXECUTION  offset: 0x9387c9f338b8
+  0x800 : ThreadIndexTable  *symbol_table_name1!void  0x0 (null pointer)
+  0x808 : FreezeWorkLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c9f338c8
+  0x818 : PpmPolicyLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c9f338d8
+  0x820 : BamPpmPolicy  symbol_table_name1!unsigned long  0
+  0x828 : ProcessQosCallbackListEntry  symbol_table_name1!_SINGLE_LIST_ENTRY  offset: 0x9387c9f338e8</code></pre>
+</details>
+
+<p>Then I dumped the System process (PID 4), which always runs as SYSTEM, to compare against.</p>
+<pre><code class="language-text">(layer_name) &gt;&gt;&gt; dt(&quot;_EPROCESS&quot;, 0x9387c2690040)
+</code></pre>
+<details><summary>Full _EPROCESS output for System (4)</summary>
+<pre><code>symbol_table_name1!_EPROCESS (2112 bytes) @ 0x9387c2690040:
+    0x0 : Pcb  symbol_table_name1!_KPROCESS  offset: 0x9387c2690040
+  0x1c8 : ProcessLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690208
+  0x1d0 : UniqueProcessId  *symbol_table_name1!void  0x4 (unreadable pointer)
+  0x1d8 : ActiveProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690218
+  0x1e8 : RundownProtect  symbol_table_name1!_EX_RUNDOWN_REF  offset: 0x9387c2690228
+  0x1f0 : AccountingFolded  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : AffinityPermanent  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : AffinityUpdateEnable  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : CrossSessionCreate  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : DefaultPagePriority  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : DisableSystemAllowedCpuSet  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : EmptyJobEvaluated  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : EnableReadVmLogging  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : EnableWriteVmLogging  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : ExitProcessReported  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : ExplicitAffinity  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : FatalAccessTerminationRequested  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : Flags2  symbol_table_name1!unsigned long  53248
+  0x1f0 : Flags2Available1  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : Flags2Available2  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : ForceWakeCharge  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : InPrivate  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : JobNotReallyActive  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : LastReportMemory  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : NeedsHandleRundown  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : NewProcessReported  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : PicoCreated  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : PrimaryTokenFrozen  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : ProcessVerifierTarget  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : PropagateNode  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : RefTraceEnabled  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : ReportCommitChanges  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f0 : RestrictSetThreadContext  symbol_table_name1!bitfield  offset: 0x9387c2690230
+  0x1f4 : AddressSpaceInitialized  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : BreakOnTermination  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : CreateReported  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : DefaultIoPriority  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : DeprioritizeViews  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : FailFastOnCommitFail  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : Flags  symbol_table_name1!unsigned long  344198144
+  0x1f4 : HasAddressSpace  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ImageNotifyDone  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : LaunchPrefetched  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ManageExecutableMemoryWrites  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : NoDebugInherit  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : OutswapEnabled  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : Outswapped  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : OverrideAddressSpace  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : PdeUpdateNeeded  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ProcessDelete  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ProcessExiting  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ProcessInSession  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ProcessInserted  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ProcessRundown  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : ProcessSelfDelete  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : Reserved  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : SetTimerResolution  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : SetTimerResolutionLink  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : VdmAllowed  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : VmDeleted  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : VmTopDown  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : Wow64VaSpace4Gb  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f4 : WriteWatch  symbol_table_name1!bitfield  offset: 0x9387c2690234
+  0x1f8 : CreateTime  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c2690238
+  0x200 : ProcessQuotaUsage  symbol_table_name1!array  [&#x27;136&#x27;, &#x27;0&#x27;]
+  0x210 : ProcessQuotaPeak  symbol_table_name1!array  [&#x27;136&#x27;, &#x27;0&#x27;]
+  0x220 : PeakVirtualSize  symbol_table_name1!unsigned long long  2199027830784
+  0x228 : VirtualSize  symbol_table_name1!unsigned long long  4575232
+  0x230 : SessionProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690270
+  0x240 : ExceptionPortData  *symbol_table_name1!void  0x0 (null pointer)
+  0x240 : ExceptionPortState  symbol_table_name1!bitfield  offset: 0x9387c2690280
+  0x240 : ExceptionPortValue  symbol_table_name1!unsigned long long  0
+  0x248 : Token  symbol_table_name1!_EX_FAST_REF  offset: 0x9387c2690288
+  0x250 : MmReserved  symbol_table_name1!unsigned long long  0
+  0x258 : AddressCreationLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690298
+  0x260 : PageTableCommitmentLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c26902a0
+  0x268 : RotateInProgress  *symbol_table_name1!_ETHREAD  0x0 (null pointer)
+  0x270 : ForkInProgress  *symbol_table_name1!_ETHREAD  0x0 (null pointer)
+  0x278 : CommitChargeJob  *symbol_table_name1!_EJOB  0x0 (null pointer)
+  0x280 : CloneRoot  symbol_table_name1!_RTL_AVL_TREE  offset: 0x9387c26902c0
+  0x288 : NumberOfPrivatePages  symbol_table_name1!unsigned long long  19
+  0x290 : MmReserved2  symbol_table_name1!unsigned long long  0
+  0x298 : Win32Process  *symbol_table_name1!void  0x0 (null pointer)
+  0x2a0 : Job  *symbol_table_name1!_EJOB  0x0 (null pointer)
+  0x2a8 : SectionObject  *symbol_table_name1!void  0x0 (null pointer)
+  0x2b0 : SectionBaseAddress  *symbol_table_name1!void  0x0 (null pointer)
+  0x2b8 : Cookie  symbol_table_name1!unsigned long  420091302
+  0x2c0 : WorkingSetWatch  *symbol_table_name1!_PAGEFAULT_HISTORY  0x0 (null pointer)
+  0x2c8 : Win32WindowStation  *symbol_table_name1!void  0x0 (null pointer)
+  0x2d0 : InheritedFromUniqueProcessId  *symbol_table_name1!void  0x0 (null pointer)
+  0x2d8 : OwnerProcessId  symbol_table_name1!unsigned long long  2
+  0x2e0 : Peb  *symbol_table_name1!_PEB  0x0 (null pointer)
+  0x2e8 : Session  *symbol_table_name1!_PSP_SESSION_SPACE  0x0 (null pointer)
+  0x2f0 : Spare1  *symbol_table_name1!void  0x0 (null pointer)
+  0x2f8 : QuotaBlock  *symbol_table_name1!_EPROCESS_QUOTA_BLOCK  0xf80196627fc0 (unknown sized _EPROCESS_QUOTA_BLOCK)
+  0x300 : ObjectTable  *symbol_table_name1!_HANDLE_TABLE  0xdf0ba62ade40
+  0x308 : DebugPort  *symbol_table_name1!void  0x0 (null pointer)
+  0x310 : WoW64Process  *symbol_table_name1!_EWOW64PROCESS  0x0 (null pointer)
+  0x318 : DeviceMap  symbol_table_name1!_EX_FAST_REF  offset: 0x9387c2690358
+  0x320 : EtwDataSource  *symbol_table_name1!void  0x0 (null pointer)
+  0x328 : PageDirectoryPte  symbol_table_name1!unsigned long long  0
+  0x330 : ImageFilePointer  *symbol_table_name1!_FILE_OBJECT  0x0 (null pointer)
+  0x338 : ImageFileName  symbol_table_name1!array  [&#x27;83&#x27;, &#x27;121&#x27;, &#x27;115&#x27;, &#x27;116&#x27;, &#x27;101&#x27;, &#x27;109&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;, &#x27;0&#x27;]
+  0x347 : PriorityClass  symbol_table_name1!unsigned char  2
+  0x348 : SecurityPort  *symbol_table_name1!void  0x0 (null pointer)
+  0x350 : SeAuditProcessCreationInfo  symbol_table_name1!_SE_AUDIT_PROCESS_CREATION_INFO  offset: 0x9387c2690390
+  0x358 : JobLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690398
+  0x368 : HighestUserAddress  *symbol_table_name1!void  0x7fffffff0000 (unreadable pointer)
+  0x370 : ThreadListHead  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c26903b0
+  0x380 : ActiveThreads  symbol_table_name1!unsigned long  155
+  0x384 : ImagePathHash  symbol_table_name1!unsigned long  0
+  0x388 : DefaultHardErrorProcessing  symbol_table_name1!unsigned long  5
+  0x38c : LastThreadExitStatus  symbol_table_name1!long  0
+  0x390 : PrefetchTrace  symbol_table_name1!_EX_FAST_REF  offset: 0x9387c26903d0
+  0x398 : LockedPagesList  *symbol_table_name1!void  0x0 (null pointer)
+  0x3a0 : ReadOperationCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c26903e0
+  0x3a8 : WriteOperationCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c26903e8
+  0x3b0 : OtherOperationCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c26903f0
+  0x3b8 : ReadTransferCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c26903f8
+  0x3c0 : WriteTransferCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c2690400
+  0x3c8 : OtherTransferCount  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c2690408
+  0x3d0 : CommitChargeLimit  symbol_table_name1!unsigned long long  0
+  0x3d8 : CommitCharge  symbol_table_name1!unsigned long long  9
+  0x3e0 : CommitChargePeak  symbol_table_name1!unsigned long long  16
+  0x400 : Vm  symbol_table_name1!_MMSUPPORT_FULL  offset: 0x9387c2690440
+  0x540 : MmProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690580
+  0x550 : ModifiedPageCount  symbol_table_name1!unsigned long  15928
+  0x554 : ExitStatus  symbol_table_name1!long  259
+  0x558 : VadRoot  symbol_table_name1!_RTL_AVL_TREE  offset: 0x9387c2690598
+  0x560 : VadHint  *symbol_table_name1!void  0x9387c26954c0
+  0x568 : VadCount  symbol_table_name1!unsigned long long  4
+  0x570 : VadPhysicalPages  symbol_table_name1!unsigned long long  0
+  0x578 : VadPhysicalPagesLimit  symbol_table_name1!unsigned long long  0
+  0x580 : AlpcContext  symbol_table_name1!_ALPC_PROCESS_CONTEXT  offset: 0x9387c26905c0
+  0x5a0 : TimerResolutionLink  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c26905e0
+  0x5b0 : TimerResolutionStackRecord  *symbol_table_name1!_PO_DIAG_STACK_RECORD  0x0 (null pointer)
+  0x5b8 : RequestedTimerResolution  symbol_table_name1!unsigned long  0
+  0x5bc : SmallestTimerResolution  symbol_table_name1!unsigned long  0
+  0x5c0 : ExitTime  symbol_table_name1!_LARGE_INTEGER  offset: 0x9387c2690600
+  0x5c8 : InvertedFunctionTable  *symbol_table_name1!_INVERTED_FUNCTION_TABLE_KERNEL_MODE  0x0 (null pointer)
+  0x5d0 : InvertedFunctionTableLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690610
+  0x5d8 : ActiveThreadsHighWatermark  symbol_table_name1!unsigned long  155
+  0x5dc : LargePrivateVadCount  symbol_table_name1!unsigned long  0
+  0x5e0 : ThreadListLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690620
+  0x5e8 : WnfContext  *symbol_table_name1!void  0xdf0ba6285140
+  0x5f0 : ServerSilo  *symbol_table_name1!_EJOB  0x0 (null pointer)
+  0x5f8 : SignatureLevel  symbol_table_name1!unsigned char  30
+  0x5f9 : SectionSignatureLevel  symbol_table_name1!unsigned char  28
+  0x5fa : Protection  symbol_table_name1!_PS_PROTECTION  offset: 0x9387c269063a
+  0x5fb : GhostCount  symbol_table_name1!bitfield  offset: 0x9387c269063b
+  0x5fb : HangCount  symbol_table_name1!bitfield  offset: 0x9387c269063b
+  0x5fb : PrefilterException  symbol_table_name1!bitfield  offset: 0x9387c269063b
+  0x5fc : AddressPolicyFrozen  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : AllImagesAtBasePristineBase  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : AltSyscall  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : AuxiliaryProcess  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : CommitFailLogged  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : Crashed  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : DisallowUserTerminate  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : EnableProcessImpersonationLogging  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : EnableProcessLocalExecProtectVmLogging  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : EnableProcessRemoteExecProtectVmLogging  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : EnableProcessSuspendResumeLogging  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : EnableThreadSuspendResumeLogging  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : Flags3  symbol_table_name1!unsigned long  4214912
+  0x5fc : ForegroundExternal  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : ForegroundSystem  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : HighGraphicsPriority  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : HighMemoryPriority  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : IndirectCpuSets  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : JobVadsAreTracked  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : MemoryCompressionProcess  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : Minimal  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : ProcessFirstResume  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : RelinquishedCommit  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : ReplacingPageRoot  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : ReserveFailLogged  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : SecurityDomainChanged  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : SecurityFreezeComplete  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : SubsystemProcess  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : SystemProcess  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : TimerResolutionIgnore  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : VadTrackingDisabled  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : VmProcessorHost  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x5fc : VmProcessorHostTransition  symbol_table_name1!bitfield  offset: 0x9387c269063c
+  0x600 : DeviceAsid  symbol_table_name1!long  0
+  0x608 : SvmData  *symbol_table_name1!void  0x0 (null pointer)
+  0x610 : SvmProcessLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690650
+  0x618 : SvmLock  symbol_table_name1!unsigned long long  0
+  0x620 : SvmProcessDeviceListHead  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690660
+  0x630 : LastFreezeInterruptTime  symbol_table_name1!unsigned long long  0
+  0x638 : DiskCounters  *symbol_table_name1!_PROCESS_DISK_COUNTERS  0x9387c2690880
+  0x640 : PicoContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x648 : EnclaveTable  *symbol_table_name1!void  0x0 (null pointer)
+  0x650 : EnclaveNumber  symbol_table_name1!unsigned long long  0
+  0x658 : EnclaveLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690698
+  0x660 : HighPriorityFaultsAllowed  symbol_table_name1!unsigned long  0
+  0x668 : EnergyContext  *symbol_table_name1!_PO_PROCESS_ENERGY_CONTEXT  0x9387c26908b8 (unknown sized _PO_PROCESS_ENERGY_CONTEXT)
+  0x670 : VmContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x678 : SequenceNumber  symbol_table_name1!unsigned long long  1
+  0x680 : CreateInterruptTime  symbol_table_name1!unsigned long long  26270247
+  0x688 : CreateUnbiasedInterruptTime  symbol_table_name1!unsigned long long  26270247
+  0x690 : TotalUnbiasedFrozenTime  symbol_table_name1!unsigned long long  0
+  0x698 : LastAppStateUpdateTime  symbol_table_name1!unsigned long long  0
+  0x6a0 : LastAppState  symbol_table_name1!bitfield  offset: 0x9387c26906e0
+  0x6a0 : LastAppStateUptime  symbol_table_name1!bitfield  offset: 0x9387c26906e0
+  0x6a8 : SharedCommitCharge  symbol_table_name1!unsigned long long  73
+  0x6b0 : SharedCommitLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c26906f0
+  0x6b8 : SharedCommitLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c26906f8
+  0x6c8 : AllowedCpuSets  symbol_table_name1!unsigned long long  18446624810024372896
+  0x6c8 : AllowedCpuSetsIndirect  *symbol_table_name1!unsigned long long  0x9387c2690aa0
+  0x6d0 : DefaultCpuSets  symbol_table_name1!unsigned long long  18446624810024373152
+  0x6d0 : DefaultCpuSetsIndirect  *symbol_table_name1!unsigned long long  0x9387c2690ba0
+  0x6d8 : DiskIoAttribution  *symbol_table_name1!void  0x0 (null pointer)
+  0x6e0 : DxgProcess  *symbol_table_name1!void  0xdf0ba637dd90
+  0x6e8 : Win32KFilterSet  symbol_table_name1!unsigned long  0
+  0x6ec : Machine  symbol_table_name1!unsigned short  34404
+  0x6ee : MmSlabIdentity  symbol_table_name1!unsigned char  255
+  0x6ef : Spare0  symbol_table_name1!unsigned char  0
+  0x6f0 : ProcessTimerDelay  symbol_table_name1!_PS_INTERLOCKED_TIMER_DELAY_VALUES  offset: 0x9387c2690730
+  0x6f8 : KTimerSets  symbol_table_name1!unsigned long  0
+  0x6fc : KTimer2Sets  symbol_table_name1!unsigned long  0
+  0x700 : ThreadTimerSets  symbol_table_name1!unsigned long  0
+  0x708 : VirtualTimerListLock  symbol_table_name1!unsigned long long  0
+  0x710 : VirtualTimerListHead  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690750
+  0x720 : WakeChannel  symbol_table_name1!_WNF_STATE_NAME  offset: 0x9387c2690760
+  0x720 : WakeInfo  symbol_table_name1!_PS_PROCESS_WAKE_INFORMATION  offset: 0x9387c2690760
+  0x750 : MitigationFlags  symbol_table_name1!unsigned long  1073741920
+  0x750 : MitigationFlagsValues  symbol_table_name1!__unnamed_1c65  offset: 0x9387c2690790
+  0x754 : MitigationFlags2  symbol_table_name1!unsigned long  1073750016
+  0x754 : MitigationFlags2Values  symbol_table_name1!__unnamed_1c67  offset: 0x9387c2690794
+  0x758 : PartitionObject  *symbol_table_name1!void  0x9387c269b830
+  0x760 : SecurityDomain  symbol_table_name1!unsigned long long  0
+  0x768 : ParentSecurityDomain  symbol_table_name1!unsigned long long  0
+  0x770 : CoverageSamplerContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x778 : MmHotPatchContext  *symbol_table_name1!void  0x0 (null pointer)
+  0x780 : DynamicEHContinuationTargetsTree  symbol_table_name1!_RTL_AVL_TREE  offset: 0x9387c26907c0
+  0x788 : DynamicEHContinuationTargetsLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c26907c8
+  0x790 : DynamicEnforcedCetCompatibleRanges  symbol_table_name1!_PS_DYNAMIC_ENFORCED_ADDRESS_RANGES  offset: 0x9387c26907d0
+  0x7a0 : DisabledComponentFlags  symbol_table_name1!unsigned long  0
+  0x7a4 : PageCombineSequence  symbol_table_name1!long  1
+  0x7a8 : EnableOptionalXStateFeaturesLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c26907e8
+  0x7b0 : PathRedirectionHashes  *symbol_table_name1!unsigned long  0x0 (null pointer)
+  0x7b8 : SyscallProvider  *symbol_table_name1!_PS_SYSCALL_PROVIDER  0x0 (null pointer)
+  0x7c0 : SyscallProviderProcessLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690800
+  0x7d0 : SyscallProviderDispatchContext  symbol_table_name1!_PSP_SYSCALL_PROVIDER_DISPATCH_CONTEXT  offset: 0x9387c2690810
+  0x7d8 : MitigationFlags3  symbol_table_name1!unsigned long  0
+  0x7d8 : MitigationFlags3Values  symbol_table_name1!__unnamed_1c6e  offset: 0x9387c2690818
+  0x7dc : Flags4  symbol_table_name1!unsigned long  1
+  0x7dc : ImageExpansionDisable  symbol_table_name1!bitfield  offset: 0x9387c269081c
+  0x7dc : MinimalTerminate  symbol_table_name1!bitfield  offset: 0x9387c269081c
+  0x7dc : SessionFirstProcess  symbol_table_name1!bitfield  offset: 0x9387c269081c
+  0x7dc : ThreadWasActive  symbol_table_name1!bitfield  offset: 0x9387c269081c
+  0x7e0 : SyscallUsage  symbol_table_name1!unsigned long  0
+  0x7e0 : SyscallUsageValues  symbol_table_name1!__unnamed_1c70  offset: 0x9387c2690820
+  0x7e4 : SupervisorDeviceAsid  symbol_table_name1!long  0
+  0x7e8 : SupervisorSvmData  *symbol_table_name1!void  0x0 (null pointer)
+  0x7f0 : NetworkCounters  *symbol_table_name1!_PROCESS_NETWORK_COUNTERS  0x9387c26908a8
+  0x7f8 : Execution  symbol_table_name1!_PROCESS_EXECUTION  offset: 0x9387c2690838
+  0x800 : ThreadIndexTable  *symbol_table_name1!void  0x0 (null pointer)
+  0x808 : FreezeWorkLinks  symbol_table_name1!_LIST_ENTRY  offset: 0x9387c2690848
+  0x818 : PpmPolicyLock  symbol_table_name1!_EX_PUSH_LOCK  offset: 0x9387c2690858
+  0x820 : BamPpmPolicy  symbol_table_name1!unsigned long  0
+  0x828 : ProcessQosCallbackListEntry  symbol_table_name1!_SINGLE_LIST_ENTRY</code></pre>
+</details>
+
+<p>The dump confirms it's the right process. <code>UniqueProcessId</code> <code>0x1da8</code> is 7592, <code>InheritedFromUniqueProcessId</code> <code>0x1ee4</code> is 7908 (the <code>rundll32</code>), and <code>ImageFileName</code> is ASCII for <code>cmd.exe</code> (<code>99 109 100 46 101 120 101</code>). <code>ExitStatus</code> 259 means <code>STILL_ACTIVE</code>. The important bit is the <code>Token</code> field at offset <code>0x248</code>. A token is what Windows checks to decide what a process is allowed to do, so swapping a process's token swaps its privileges. I read the token pointer at <code>+0x248</code> for the shell, for System and for the other candidate processes.</p>
+<pre><code class="language-text">(layer_name) &gt;&gt;&gt; dq(0x9387c9f33308, 8)
+0x9387c9f33308    ffffdf0ba9dd292b                     ......)+
+(layer_name) &gt;&gt;&gt; dq(0x9387c2690288, 8)
+0x9387c2690288    ffffdf0ba62ab2cb                     .....*..
+(layer_name) &gt;&gt;&gt; dq(0x9387c7598080 + 0x248, 8)
+0x9387c75982c8    ffffdf0ba9dd2927                     ......)'
+(layer_name) &gt;&gt;&gt; dq(0x9387c75dc080 + 0x248, 8)
+0x9387c75dc2c8    ffffdf0ba9c528ff                     ......(.
+</code></pre>
+<p><code>Token</code> is an <code>_EX_FAST_REF</code>, which means Windows uses the lowest 4 bits of the pointer as a small reference counter. To compare tokens properly you have to mask those bits off with <code>&amp; ~0xF</code>, which gives the table below.</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Raw value</th>
+<th>Token object</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cmd.exe (7592)</td>
+<td><code>ffffdf0ba9dd292b</code></td>
+<td><code>ffffdf0ba9dd2920</code></td>
+</tr>
+<tr>
+<td>lsass.exe (<code>0x9387c7598080</code>)</td>
+<td><code>ffffdf0ba9dd2927</code></td>
+<td><code>ffffdf0ba9dd2920</code></td>
+</tr>
+<tr>
+<td>System (4)</td>
+<td><code>ffffdf0ba62ab2cb</code></td>
+<td><code>ffffdf0ba62ab2c0</code></td>
+</tr>
+<tr>
+<td>other (<code>0x9387c75dc080</code>)</td>
+<td><code>ffffdf0ba9c528ff</code></td>
+<td><code>ffffdf0ba9c528f0</code></td>
+</tr>
+</tbody>
+</table>
+<p>After masking, the shell's token is exactly the same object as <code>lsass.exe</code>'s. Windows normally gives every process its own token, so two processes sharing one means someone copied the pointer across by hand. This is called token stealing, and since lsass runs as SYSTEM, the hidden shell now has full control of the machine.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>lsass.exe</code>.</p></div>
+<h3 id="q7-the-drivers-device-object-and-security-descriptor">Q7: The Driver's Device Object and Security Descriptor</h3>
+<p>Next I went after the driver from Step 4.</p>
+<pre><code class="language-bash">vol -q -f memory.raw windows.driverscan | grep -iE &quot;bios|amd&quot;
+</code></pre>
+<pre><code class="language-text">0x9387c2ef4c30  0xf801284d0000  0xe000  amdwps  amdwps  \Driver\amdwps
+0x9387c6889520  0xf8012a070000  0x16000 NetBIOS NetBIOS \FileSystem\NetBIOS
+0x9387c68a52f0  0xf8012a330000  0x11000 mssmbios    mssmbios    \Driver\mssmbios
+0x9387c6985930  0xf8012a690000  0x4a000 AmdPPM  AmdPPM  \Driver\AmdPPM
+0x9387c9826e20  0xf801241a0000  0xc000  BiosToolCommonDriver    BiosToolCommonDriver    \Driver\BiosToolCommonDriver
+</code></pre>
+<p>The first four are normal Windows drivers. The last one is <code>BiosToolCommonDriver</code>, the <code>.sys</code> from the fake AMD folder, and the scan gives the address of its <code>_DRIVER_OBJECT</code>. That's the kernel's record of a loaded driver, so I opened it in <code>volshell</code>.</p>
+<pre><code class="language-text">(layer_name) &gt;&gt;&gt; dt(&quot;_DRIVER_OBJECT&quot;, 0x9387c9826e20)
+symbol_table_name1!_DRIVER_OBJECT (336 bytes) @ 0x9387c9826e20:
+   0x0 :   Type                 symbol_table_name1!short                  4
+   0x2 :   Size                 symbol_table_name1!short                  336
+   0x8 :   DeviceObject         *symbol_table_name1!_DEVICE_OBJECT        0x9387c9217e10
+  0x10 :   Flags                symbol_table_name1!unsigned long          18
+  0x18 :   DriverStart          *symbol_table_name1!void                  0xf801241a0000
+  0x20 :   DriverSize           symbol_table_name1!unsigned long          49152
+  0x28 :   DriverSection        *symbol_table_name1!void                  0x9387c6dc93c0
+  0x30 :   DriverExtension      *symbol_table_name1!_DRIVER_EXTENSION     0x9387c9826f70
+  0x38 :   DriverName           symbol_table_name1!_UNICODE_STRING        offset: 0x9387c9826e58
+  0x48 :   HardwareDatabase     *symbol_table_name1!_UNICODE_STRING       0xf801967d9de8
+  0x50 :   FastIoDispatch       *symbol_table_name1!_FAST_IO_DISPATCH     0x0 (null pointer)
+  0x58 :   DriverInit           *symbol_table_name1!function              0xf801241a9000 (unreadable pointer)
+  0x60 :   DriverStartIo        *symbol_table_name1!function              0x0 (null pointer)
+  0x68 :   DriverUnload         *symbol_table_name1!function              0xf801241a16d0
+  0x70 :   MajorFunction        symbol_table_name1!array                  ['0xf801241a1350', '0xf80195a2ed00', '0xf801241a1350', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf801241a1390', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf801241a1350', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00', '0xf80195a2ed00']
+</code></pre>
+<p><code>DeviceObject</code> points to the device this driver created, <code>0x9387c9217e10</code>. <code>MajorFunction</code> is the driver's table of handlers, one for each type of request. Most entries point to <code>0xf80195a2ed00</code>, the kernel's default "not supported" handler. Only entries 0, 2 and 18 (open, close, cleanup) and entry 14 point into the driver itself. Entry 14 is <code>IRP_MJ_DEVICE_CONTROL</code>, which handles IOCTLs (custom commands that programs send to a driver), at <code>0xf801241a1390</code>. That's the code Q8 is about. Then I looked at the device itself.</p>
+<pre><code class="language-text">(layer_name) &gt;&gt;&gt; dt(&quot;_DEVICE_OBJECT&quot;, 0x9387c9217e10)
+symbol_table_name1!_DEVICE_OBJECT (336 bytes) @ 0x9387c9217e10:
+    0x0 :   Type                      symbol_table_name1!short                  3
+    0x2 :   Size                      symbol_table_name1!unsigned short         336
+    0x4 :   ReferenceCount            symbol_table_name1!long                   0
+    0x8 :   DriverObject              *symbol_table_name1!_DRIVER_OBJECT        0x9387c9826e20
+   0x10 :   NextDevice                *symbol_table_name1!_DEVICE_OBJECT        0x0 (null pointer)
+   0x18 :   AttachedDevice            *symbol_table_name1!_DEVICE_OBJECT        0x0 (null pointer)
+   0x20 :   CurrentIrp                *symbol_table_name1!_IRP                  0x0 (null pointer)
+   0x28 :   Timer                     *symbol_table_name1!_IO_TIMER             0x0 (null pointer)
+   0x30 :   Flags                     symbol_table_name1!unsigned long          72
+   0x34 :   Characteristics           symbol_table_name1!unsigned long          0
+   0x38 :   Vpb                       *symbol_table_name1!_VPB                  0x0 (null pointer)
+   0x40 :   DeviceExtension           *symbol_table_name1!void                  0x0 (null pointer)
+   0x48 :   DeviceType                symbol_table_name1!unsigned long          34
+   0x4c :   StackSize                 symbol_table_name1!char                   1
+   0x50 :   Queue                     symbol_table_name1!__unnamed_11ba         offset: 0x9387c9217e60
+   0x98 :   AlignmentRequirement      symbol_table_name1!unsigned long          0
+   0xa0 :   DeviceQueue               symbol_table_name1!_KDEVICE_QUEUE         offset: 0x9387c9217eb0
+   0xc8 :   Dpc                       symbol_table_name1!_KDPC                  offset: 0x9387c9217ed8
+  0x108 :   ActiveThreadCount         symbol_table_name1!unsigned long          0
+  0x110 :   SecurityDescriptor        *symbol_table_name1!void                  0xdf0ba64fe660
+  0x118 :   DeviceLock                symbol_table_name1!_KEVENT                offset: 0x9387c9217f28
+  0x130 :   SectorSize                symbol_table_name1!unsigned short         0
+  0x132 :   Spare1                    symbol_table_name1!unsigned short         0
+  0x138 :   DeviceObjectExtension     *symbol_table_name1!_DEVOBJ_EXTENSION     0x9387c9217f60
+  0x140 :   Reserved                  *symbol_table_name1!void                  0x0 (null pointer)
+</code></pre>
+<p><code>SecurityDescriptor</code> is <code>0xdf0ba64fe660</code>, and together with the device address that's the answer. <code>Characteristics</code> is <code>0</code>, which confirms the missing <code>FILE_DEVICE_SECURE_OPEN</code> from Q5. <code>DeviceType</code> is 34 (<code>0x22</code>), which comes up again when decoding the IOCTL in Q8.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>0x9387c9217e10_0xdf0ba64fe660</code>.</p></div>
+<h3 id="q8-the-ioctl-that-writes-to-physical-memory">Q8: The IOCTL That Writes to Physical Memory</h3>
+<p>We already have <code>BiosToolCommonDriver.sys</code> in the dump folder, and from <code>MajorFunction[14]</code> we know the IOCTL handler sits at offset <code>0x1390</code> into the driver (<code>0xf801241a1390</code> minus the base <code>0xf801241a0000</code>). So I disassembled the driver and checked which kernel functions it imports.</p>
+<pre><code class="language-bash">objdump -d -M intel *BiosToolCommonDriver.sys.dat 2&gt;/dev/null &gt; disasm.txt
+objdump -p *BiosToolCommonDriver.sys.dat | grep -E &quot;MmMapIoSpace|MmUnmapIoSpace&quot;
+</code></pre>
+<pre><code class="language-text">    00004050  &lt;none&gt;  051c  MmUnmapIoSpace
+    00004080  &lt;none&gt;  04f4  MmMapIoSpace
+</code></pre>
+<p><code>MmMapIoSpace</code> takes a physical memory address and maps it so the driver can read or write it. If a driver lets a normal program choose that address, the program can read or write any physical memory on the machine, kernel included. Its import entry is at offset <code>0x4080</code>, which becomes <code>0x140004080</code> once you add the default image base. I grepped the disassembly for that address to find every place it's called, then printed the code around each call.</p>
+<pre><code class="language-bash">grep -n &quot;140004080&quot; disasm.txt
+for ln in 988 1668 1831 2301; do echo &quot;### $ln&quot;; sed -n &quot;${ln},$((ln+25))p&quot; disasm.txt; done
+</code></pre>
+<p>Each call sits in a different branch of the handler, one branch per IOCTL code. In the branch for <code>0x222030</code>, the driver maps the physical address the caller sends and copies the caller's data into it. That's an arbitrary physical memory write, handed to anyone who can talk to the driver.</p>
+<p>Splitting <code>0x222030</code> into the standard IOCTL fields shows it also fits this device.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Bits</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeviceType</td>
+<td>31 to 16</td>
+<td><code>0x22</code> (34, same as the device object)</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>15 to 14</td>
+<td><code>0</code> (FILE_ANY_ACCESS)</td>
+</tr>
+<tr>
+<td>Function</td>
+<td>13 to 2</td>
+<td><code>0x80C</code></td>
+</tr>
+<tr>
+<td>Method</td>
+<td>1 to 0</td>
+<td><code>0</code> (METHOD_BUFFERED)</td>
+</tr>
+</tbody>
+</table>
+<p>Since any access level is allowed and <code>FILE_DEVICE_SECURE_OPEN</code> is missing, any normal user process can send this IOCTL.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>0x222030</code>.</p></div>
+<h3 id="q9-physical-address-of-the-hidden-shells-token-field">Q9: Physical Address of the Hidden Shell's Token Field</h3>
+<p>The physical write needs a physical address, but the <code>Token</code> field address from Q6 (<code>0x9387c9f33308</code>) is virtual. The attacker had to translate it, and <code>volshell</code> can do the same translation by walking the page tables.</p>
+<pre><code class="language-text">(layer_name) &gt;&gt;&gt; hex(self.context.layers['layer_name'].translate(0x9387c9f33308)[0])
+'0x31657308'
+(layer_name) &gt;&gt;&gt;
+</code></pre>
+<p><code>translate()</code> returns the physical address and the layer it's in, so <code>[0]</code> is the address. The last three hex digits (<code>308</code>) match the virtual address, as they should, because that part is the offset inside a 4 KB page and doesn't change. Writing lsass's token pointer to <code>0x31657308</code> with IOCTL <code>0x222030</code> is how the stolen token from Q6 got into the shell.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>0x31657308</code>.</p></div>
+<h3 id="q10-the-removed-process-creation-callback">Q10: The Removed Process-Creation Callback</h3>
+<p>One line of <code>calib.log</code>, "Monitor detached", was still unexplained. Security tools ask the kernel to call them whenever a new process starts, and the kernel keeps these callbacks in an array called <code>PspCreateProcessNotifyRoutine</code> with 64 slots. Removing one silently blinds that tool. I wrote a short routine in <code>volshell</code> to read the array and print each slot, masking the low 4 bits like with the tokens.</p>
+<pre><code class="language-python">mod = self.context.modules['kernel']
+arr = mod.get_absolute_symbol_address('PspCreateProcessNotifyRoutine')
+import struct
+data = self.context.layers['layer_name'].read(arr, 64*8)
+print('\n'.join(f&quot;{i} {'EMPTY' if struct.unpack_from('&lt;Q',data,i*8)[0]==0 else hex(struct.unpack_from('&lt;Q',data,i*8)[0] &amp; ~0xf)}&quot; for i in range(64)))
+</code></pre>
+<pre><code class="language-text">0 0xffff9387c2af7fd0
+1 0xffff9387c6255e20
+2 0xffff9387c6256150
+3 0xffff9387c62565a0
+4 0xffff9387c6256ba0
+5 EMPTY
+6 0xffff9387c63fa190
+7 0xffff9387c63fbfc0
+8 0xffff9387c63fa370
+9 0xffff9387c7873440
+10 0xffff9387c7e9c720
+11 0xffff9387c8ad5780
+12 0xffff9387c8ad9830
+</code></pre>
+<p>The kernel fills these slots from the start, so an empty slot with filled slots on both sides means a callback was removed later. The output continues up to slot 63, and slot 5 is that gap. That explains "Monitor detached", since the malware unhooked a security tool's view of new processes.</p>
+<div class="pass"><span class="tag">Mission passed</span><p><strong>So the answer is</strong> <code>5</code>.</p></div>
+<h3 id="q11-the-flag">Q11: The Flag</h3>
+<p>After answering all the questions, we finally get the flag.</p>
+<pre class="flag"><code class="language-text">nite{4ll_y0u_h4d_7o_w45_g37_0n_7h3_d4mn_7r41n_CJ}
+</code></pre>
+</section><section><h2 id="attack-chain-summary">Attack Chain Summary</h2>
+<p>With every answer in place, the whole attack fits together.</p>
+<pre><code class="language-text">GTA6_PC_unofficial_b2026.zip from scene404.to                       (Q1)
+└── validator.exe = signed BGInfo.exe                              (Q3)
+    └── loads planted snmpapi.dll from its own folder              (Q2)
+        └── C:\ProgramData\AMD\calib\  amdfwtk.dll + BiosToolCommonDriver.sys
+            └── rundll32.exe amdfwtk.dll,AMDFirmwareInit (7908)   (Q4)
+                ├── BiosToolCommonDriver.sys, no FILE_DEVICE_SECURE_OPEN (Q5, Q7)
+                │   └── IOCTL 0x222030 = arbitrary physical write  (Q8)
+                │       ├── lsass token written into cmd.exe at 0x31657308 (Q6, Q9)
+                │       └── PspCreateProcessNotifyRoutine[5] cleared (Q10)
+                └── cmd.exe (7592), unlinked from the process list
+                    ├── PING.EXE (3672)
+                    └── conhost.exe (1208)
+</code></pre>
+<ol>
+<li>The user <code>lab</code> downloads a cracked GTA 6 from <code>scene404.to</code>.</li>
+<li>Running <code>validator.exe</code>, really the Microsoft-signed BGInfo, sideloads the malicious <code>snmpapi.dll</code>.</li>
+<li>A DLL and a vulnerable driver are planted in a fake AMD folder, and <code>rundll32</code> runs the DLL.</li>
+<li>The driver's missing <code>FILE_DEVICE_SECURE_OPEN</code> and its <code>0x222030</code> IOCTL give user mode an arbitrary physical memory write.</li>
+<li>That write copies the lsass SYSTEM token into a <code>cmd.exe</code>, which is then unlinked from the process list ("Console detached").</li>
+<li>A process-creation callback is removed from slot 5, blinding a security tool ("Monitor detached").</li>
+</ol></section>
+</main>
+<footer><p>ugitugi · Vice City, niteCTF DFIR writeup · <a href="/">back home</a></p></footer>
+<script>
+{
+for(const pre of document.querySelectorAll('pre')){
+  const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pre.querySelector('code').innerText);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});
+  pre.appendChild(b);
+}
+}
+</script>
+</body></html>
+{% endraw %}
