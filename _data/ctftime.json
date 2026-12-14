@@ -1,6 +1,6 @@
 {
   "source": "https://ctftime.org/team/358850",
-  "updated": "2026-12-14 22:45 UTC",
+  "updated": "2026-12-14 22:44 UTC",
   "years": [
     {
       "year": "2026",
@@ -60,21 +60,21 @@
         {
           "place": "43",
           "event": "FortID CTF 2026",
-          "url": "",
+          "url": "https://ctftime.org/event/3440",
           "ctf_points": "3121.0000",
           "rating_points": "25.286"
         },
         {
           "place": "85",
           "event": "SunshineCTF 2026",
-          "url": "",
+          "url": "https://ctftime.org/event/3399",
           "ctf_points": "10153.0000",
           "rating_points": "52.237"
         },
         {
           "place": "230",
           "event": "LA CTF 2026",
-          "url": "",
+          "url": "https://ctftime.org/event/3015",
           "ctf_points": "2021.0000",
           "rating_points": "13.551"
         }
@@ -89,35 +89,35 @@
         {
           "place": "197",
           "event": "SECCON CTF 14 Quals",
-          "url": "",
+          "url": "https://ctftime.org/event/2862",
           "ctf_points": "294.0000",
           "rating_points": "8.888"
         },
         {
           "place": "103",
           "event": "BackdoorCTF 2025",
-          "url": "",
+          "url": "https://ctftime.org/event/2915",
           "ctf_points": "1200.0000",
           "rating_points": "13.345"
         },
         {
           "place": "133",
           "event": "PatriotCTF 2025",
-          "url": "",
+          "url": "https://ctftime.org/event/2850",
           "ctf_points": "3789.0000",
           "rating_points": "23.911"
         },
         {
           "place": "12",
           "event": "DEADFACE CTF 2025",
-          "url": "",
+          "url": "https://ctftime.org/event/2912",
           "ctf_points": "7821.0000",
           "rating_points": "30.989"
         },
         {
           "place": "951",
           "event": "Cyber Apocalypse CTF 2025: Tales from Eldoria",
-          "url": "",
+          "url": "https://ctftime.org/event/2674",
           "ctf_points": "17950.0000",
           "rating_points": "7.580"
         }
