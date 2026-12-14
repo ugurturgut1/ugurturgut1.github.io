@@ -1,0 +1,48 @@
+name: Update CTFtime results
+
+# Checks Hackchester's CTFtime page every 6 hours and updates _data/ctftime.json
+# when anything changes (new events, places, points or a new year).
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ctftime.yml"
+      - ".github/scripts/update_ctftime.py"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: ctftime
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read CTFtime
+        run: python3 .github/scripts/update_ctftime.py
+
+      - name: Commit and rebuild the site if anything changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- _data/ctftime.json; then
+            echo "Nothing new on CTFtime."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _data/ctftime.json
+          git commit -m "Update CTFtime results"
+          git push
+          # Pushes made with GITHUB_TOKEN don't always start a Pages build, so ask for one.
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" \
+            || echo "Could not request a Pages build, the site will update on the next push."

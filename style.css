@@ -119,6 +119,15 @@ td.num { font-family: var(--mono); font-size: 14px; white-space: nowrap; font-va
 .ctfyear { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 30px 0 10px; }
 .ctfyear h3 { margin: 0; font: 600 19px var(--mono); color: var(--accent); }
 .ctfyear span { font-size: 14px; color: var(--muted); }
+.ctftabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 26px 0 0; border-bottom: 1px solid var(--line); }
+.ctftab { font: 600 15px var(--mono); color: var(--muted); background: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: 10px 18px; min-height: 44px; margin-bottom: -1px; cursor: pointer; }
+.ctftab:hover { color: var(--fg); }
+.ctftab[aria-selected="true"] { color: var(--accent); background: var(--surface); border-color: var(--line); }
+.ctfsum { font-size: 14px; color: var(--muted); margin: 16px 0 12px; line-height: 1.8; }
+.ctfsum b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctfnote { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.tblwrap td a { color: var(--fg); }
+.tblwrap td a:hover { color: var(--accent); }
 .ctfyear b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* interests */

@@ -1,0 +1,127 @@
+{
+  "source": "https://ctftime.org/team/358850",
+  "updated": "2026-12-14 22:45 UTC",
+  "years": [
+    {
+      "year": "2026",
+      "place": "471",
+      "points": "185.336",
+      "country_place": "3",
+      "events": [
+        {
+          "place": "478",
+          "event": "niteCTF 2026",
+          "url": "https://ctftime.org/event/3367",
+          "ctf_points": "200.0000",
+          "rating_points": "2.975"
+        },
+        {
+          "place": "55",
+          "event": "TUCTF 2026",
+          "url": "https://ctftime.org/event/3518",
+          "ctf_points": "1275.0000",
+          "rating_points": "15.492"
+        },
+        {
+          "place": "31",
+          "event": "LakeCTF Quals 26-27",
+          "url": "https://ctftime.org/event/3474",
+          "ctf_points": "648.0000",
+          "rating_points": "8.687"
+        },
+        {
+          "place": "302",
+          "event": "GlacierCTF 2026",
+          "url": "https://ctftime.org/event/3337",
+          "ctf_points": "250.0000",
+          "rating_points": "8.802"
+        },
+        {
+          "place": "149",
+          "event": "Platypwn 2026",
+          "url": "https://ctftime.org/event/3082",
+          "ctf_points": "300.0000",
+          "rating_points": "1.117"
+        },
+        {
+          "place": "101",
+          "event": "SpookyCTF 2026",
+          "url": "https://ctftime.org/event/3339",
+          "ctf_points": "3744.0000",
+          "rating_points": "12.951"
+        },
+        {
+          "place": "4",
+          "event": "DEADFACE CTF 2026",
+          "url": "https://ctftime.org/event/3279",
+          "ctf_points": "11972.0000",
+          "rating_points": "44.238"
+        },
+        {
+          "place": "43",
+          "event": "FortID CTF 2026",
+          "url": "",
+          "ctf_points": "3121.0000",
+          "rating_points": "25.286"
+        },
+        {
+          "place": "85",
+          "event": "SunshineCTF 2026",
+          "url": "",
+          "ctf_points": "10153.0000",
+          "rating_points": "52.237"
+        },
+        {
+          "place": "230",
+          "event": "LA CTF 2026",
+          "url": "",
+          "ctf_points": "2021.0000",
+          "rating_points": "13.551"
+        }
+      ]
+    },
+    {
+      "year": "2025",
+      "place": "747",
+      "points": "84.713",
+      "country_place": "7",
+      "events": [
+        {
+          "place": "197",
+          "event": "SECCON CTF 14 Quals",
+          "url": "",
+          "ctf_points": "294.0000",
+          "rating_points": "8.888"
+        },
+        {
+          "place": "103",
+          "event": "BackdoorCTF 2025",
+          "url": "",
+          "ctf_points": "1200.0000",
+          "rating_points": "13.345"
+        },
+        {
+          "place": "133",
+          "event": "PatriotCTF 2025",
+          "url": "",
+          "ctf_points": "3789.0000",
+          "rating_points": "23.911"
+        },
+        {
+          "place": "12",
+          "event": "DEADFACE CTF 2025",
+          "url": "",
+          "ctf_points": "7821.0000",
+          "rating_points": "30.989"
+        },
+        {
+          "place": "951",
+          "event": "Cyber Apocalypse CTF 2025: Tales from Eldoria",
+          "url": "",
+          "ctf_points": "17950.0000",
+          "rating_points": "7.580"
+        }
+      ]
+    }
+  ]
+}

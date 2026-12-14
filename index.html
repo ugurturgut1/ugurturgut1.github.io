@@ -149,31 +149,24 @@
   <div class="label">~/ctf</div>
   <h2>CTF results</h2>
   <p class="muted">I play with <a href="https://ctftime.org/team/358850">@Hackchester</a>, the University of Manchester's
-  team, which finished 7th in the UK on CTFtime in 2025 and is 3rd in the UK so far in 2026. The results below match our
+  team, which finished 7th in the UK on CTFtime in 2025. The results below update automatically from our
   <a href="https://ctftime.org/team/358850">CTFtime page</a>.</p>
-  <div class="ctfyear"><h3>2026</h3><span>Overall rating place: <b>471</b> with <b>185.336</b> pts in 2026</span><span>Country place: <b>3</b></span></div>
-  <div class="tblwrap"><table>
-    <tr><th>Place</th><th>Event</th><th>CTF points</th><th>Rating points</th></tr>
-    <tr><td class="num">478</td><td>niteCTF 2026</td><td class="num">200.0000</td><td class="num">2.975</td></tr>
-    <tr><td class="num">55</td><td>TUCTF 2026</td><td class="num">1275.0000</td><td class="num">15.492</td></tr>
-    <tr><td class="num">31</td><td>LakeCTF Quals 26-27</td><td class="num">648.0000</td><td class="num">8.687</td></tr>
-    <tr><td class="num">302</td><td>GlacierCTF 2026</td><td class="num">250.0000</td><td class="num">8.802</td></tr>
-    <tr><td class="num">149</td><td>Platypwn 2026</td><td class="num">300.0000</td><td class="num">1.117</td></tr>
-    <tr><td class="num">101</td><td>SpookyCTF 2026</td><td class="num">3744.0000</td><td class="num">12.951</td></tr>
-    <tr><td class="num">4</td><td>DEADFACE CTF 2026</td><td class="num">11972.0000</td><td class="num">44.238</td></tr>
-    <tr><td class="num">43</td><td>FortID CTF 2026</td><td class="num">3121.0000</td><td class="num">25.286</td></tr>
-    <tr><td class="num">85</td><td>SunshineCTF 2026</td><td class="num">10153.0000</td><td class="num">52.237</td></tr>
-    <tr><td class="num">230</td><td>LA CTF 2026</td><td class="num">2021.0000</td><td class="num">13.551</td></tr>
-  </table></div>
-  <div class="ctfyear"><h3>2025</h3><span>Overall rating place: <b>747</b> with <b>84.713</b> pts in 2025</span><span>Country place: <b>7</b></span></div>
-  <div class="tblwrap"><table>
-    <tr><th>Place</th><th>Event</th><th>CTF points</th><th>Rating points</th></tr>
-    <tr><td class="num">197</td><td>SECCON CTF 14 Quals</td><td class="num">294.0000</td><td class="num">8.888</td></tr>
-    <tr><td class="num">103</td><td>BackdoorCTF 2025</td><td class="num">1200.0000</td><td class="num">13.345</td></tr>
-    <tr><td class="num">133</td><td>PatriotCTF 2025</td><td class="num">3789.0000</td><td class="num">23.911</td></tr>
-    <tr><td class="num">12</td><td>DEADFACE CTF 2025</td><td class="num">7821.0000</td><td class="num">30.989</td></tr>
-    <tr><td class="num">951</td><td>Cyber Apocalypse CTF 2025: Tales from Eldoria</td><td class="num">17950.0000</td><td class="num">7.580</td></tr>
-  </table></div>
+  {% assign ctf = site.data.ctftime %}
+  <div class="ctftabs" role="tablist" aria-label="CTFtime results by year">
+    {% for y in ctf.years %}<button type="button" role="tab" class="ctftab" id="ctftab-{{ y.year }}" aria-controls="ctf-{{ y.year }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"{% unless forloop.first %} tabindex="-1"{% endunless %}>{{ y.year }}</button>{% endfor %}
+  </div>
+  {% for y in ctf.years %}
+  <div class="ctfpane" id="ctf-{{ y.year }}" role="tabpanel" aria-labelledby="ctftab-{{ y.year }}"{% unless forloop.first %} hidden{% endunless %}>
+    <p class="ctfsum">Overall rating place: <b>{{ y.place }}</b> with <b>{{ y.points }}</b> pts in {{ y.year }}<br>Country place: <b>{{ y.country_place }}</b></p>
+    <div class="tblwrap"><table>
+      <tr><th>Place</th><th>Event</th><th>CTF points</th><th>Rating points</th></tr>
+      {% for e in y.events %}<tr><td class="num">{{ e.place }}</td><td>{% if e.url != "" %}<a href="{{ e.url }}">{{ e.event }}</a>{% else %}{{ e.event }}{% endif %}</td><td class="num">{{ e.ctf_points }}</td><td class="num">{{ e.rating_points }}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  {% endfor %}
+  <p class="ctfnote mono">Last synced from CTFtime: {{ ctf.updated }}</p>
+
   <div class="ctfyear"><h3>Other results</h3><span>Events not tracked on CTFtime</span></div>
   <div class="tblwrap"><table>
     <tr><th>Event</th><th>Placed</th><th>Percentile</th></tr>
@@ -267,6 +260,29 @@
     };
     try { navigator.clipboard.writeText(email.textContent).then(function () { note.textContent = 'Copied'; }, fallback); }
     catch (e) { fallback(); }
+  });
+})();
+</script>
+<script>
+(function () {
+  // Year tabs for the CTFtime results, like the tabs on CTFtime itself.
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ctftab'));
+  function show(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { show(t); });
+    t.addEventListener('keydown', function (e) {
+      var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!n) return;
+      var next = tabs[(i + n + tabs.length) % tabs.length];
+      next.focus(); show(next);
+    });
   });
 })();
 </script>
