@@ -116,6 +116,10 @@ th { font: 500 12px var(--mono); color: var(--muted); text-transform: uppercase;
 td.num { font-family: var(--mono); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); }
+.ctfyear { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 30px 0 10px; }
+.ctfyear h3 { margin: 0; font: 600 19px var(--mono); color: var(--accent); }
+.ctfyear span { font-size: 14px; color: var(--muted); }
+.ctfyear b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* interests */
 .interests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 18px; }
