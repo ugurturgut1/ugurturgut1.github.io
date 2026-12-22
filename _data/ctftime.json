@@ -1,13 +1,20 @@
 {
   "source": "https://ctftime.org/team/358850",
-  "updated": "2026-12-20 21:42 UTC",
+  "updated": "2026-12-22 14:13 UTC",
   "years": [
     {
       "year": "2026",
-      "place": "484",
-      "points": "185.336",
+      "place": "474",
+      "points": "189.258",
       "country_place": "3",
       "events": [
+        {
+          "place": "430",
+          "event": "BackdoorCTF 2026",
+          "url": "https://ctftime.org/event/3472",
+          "ctf_points": "735.0000",
+          "rating_points": "5.039"
+        },
         {
           "place": "478",
           "event": "niteCTF 2026",
